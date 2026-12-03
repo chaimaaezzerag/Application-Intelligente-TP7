@@ -1,0 +1,19 @@
+name: Publier MaintAI v0.5.0
+on:
+  push:
+    branches: [tp7-publication-v050]
+permissions:
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      IMAGE: ghcr.io/chaimaaezzerag/maintai
+    steps:
+      - name: Publier le manifeste validé sous le tag v0.5.0
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create --tag "$IMAGE:v0.5.0" "$IMAGE@sha256:55f7eb96f3ff51814d618ea5e08c0c64cd2acde989099b29a3b4339713714951"
+          docker buildx imagetools inspect "$IMAGE:v0.5.0"
+          echo "Image publiée : $IMAGE:v0.5.0"
