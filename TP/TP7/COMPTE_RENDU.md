@@ -12,11 +12,45 @@ Le job `test` installe les dépendances puis le package, lance Ruff, génère le
 
 Le fichier complet est [disponible dans le dépôt](../../.github/workflows/ci.yml).
 
+Le [premier run GitHub Actions](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47081837453) s’est arrêté sur pytest. Le journal indique `5 failed, 45 passed, 4 warnings in 14.96s`. L’envoi de l’artefact et le job image ont été ignorés. Les échecs observés dans `tests/test_monitoring.py` étaient :
+
+- `test_each_request_is_logged_with_its_status_and_duration`
+- `test_stats_count_requests_and_server_errors`
+- `test_each_prediction_is_written_to_the_log`
+- `test_hotter_machines_drift_on_temperature_only`
+- `test_drift_command_exit_code`
+
 Si le workflow reste sous `TP/TP7/.github/workflows/`, GitHub Actions ne le détecte pas et l’onglet Actions n’affiche aucun run pour ce fichier. Fusionner une pull request rouge ferait entrer sur `main` du code dont les vérifications échouent. Une étape pytest en échec empêche l’envoi de l’artefact et le démarrage du job image.
 
 ## 3. Sprint 2 · Surveillance
 
 Le middleware chronomètre chaque passage, enregistre le code HTTP et journalise la méthode, le chemin, le statut et la durée. Les prédictions réussies alimentent le journal JSONL. La dérive divise l’écart absolu des moyennes par l’écart-type de référence et déclenche un signal au-delà de 0,5, avec au moins 30 relevés.
+
+### Résultats mesurés
+
+- Windows, Python 3.11 : `50 passed, 4 warnings in 114.45s`.
+- [Seconde exécution GitHub Actions](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47085707560) : `50 passed, 4 warnings in 14.38s`.
+- Entraînement local sur 5 000 relevés synthétiques : 4 000 pour entraîner et 1 000 pour tester. Exactitude 0,904, rappel 0,750 et précision 0,622 au seuil 0,30. La référence majoritaire a une exactitude de 0,864 et un rappel de 0.
+- Docker Compose local, ports 18070 et 18570. `/health` a répondu `{"status":"ok","model_loaded":true}`, OpenAPI a indiqué `0.5.0` et Streamlit a répondu `ok`.
+
+| Relevés envoyés | Simulation | Écart de température | Sortie |
+|---|---|---:|---:|
+| 50 normaux | options par défaut | 0,02 | 0 |
+| 50 plus chauds après les 50 normaux | `--hotter 15 --seed 2` | 0,76, DÉRIVE | 1 |
+
+Sortie de `GET /stats` :
+
+```json
+{"requests":102,"errors":0,"mean_latency_ms":24.9,"by_status":{"200":102}}
+```
+
+Extrait du journal Docker :
+
+```text
+2026-12-03 10:25:53,340 INFO POST /v1/predict 200 19.9 ms
+2026-12-03 10:25:53,366 INFO POST /v1/predict 200 15.7 ms
+2026-12-03 10:26:02,093 INFO GET /stats 200 1.7 ms
+```
 
 ## 4. Sprint 3 · Publication et déploiement
 
@@ -53,8 +87,17 @@ Compose récupère l’image dans GHCR et monte les fichiers du modèle et du CS
 
 ## 8. Rendu Git et essais
 
-Les résultats d’exécution sont consignés dans cette section au fur et à mesure des vérifications.
+Le dépôt public exclut les fichiers `.env`, les modèles, les journaux, la base MLflow et le CSV généré. Les fichiers `.env.example` contiennent des valeurs d’exemple. Le contrôle du contenu versionné n’a trouvé aucun motif de jeton GitHub, de clé AWS ou de clé privée.
 
 ## 9. Point à approfondir
 
 La dérive des entrées mesure un changement statistique. Pour déterminer son effet sur le modèle, il faut des pannes observées et mesurer les performances sur cette période.
+
+## Ticket de sortie
+
+**Nom : Chaimaa EZZERAG**
+
+1. La CI vérifie le style, l’entraînement, les tests et la construction de l’image. Les mesures sur le réseau du PC cible et sur les données réelles se font au déploiement.
+2. Une image n’est publiée que pour une version identifiée par un tag `v*`, ce qui permet de retrouver et de redéployer une version testée.
+3. Une réponse `/health` à `ok` indique que le service répond. Le champ `model_loaded` indique si le modèle est chargé. La qualité des prédictions doit être mesurée sur des observations puis suivie après le déploiement.
+4. Il reste à déterminer quel écart de température entraîne une baisse significative du rappel pour des pannes réelles.
