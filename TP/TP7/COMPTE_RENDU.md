@@ -12,7 +12,7 @@ Le job `test` installe les dépendances puis le package, lance Ruff, génère le
 
 Le fichier complet est [disponible dans le dépôt](../../.github/workflows/ci.yml).
 
-Le [premier run GitHub Actions](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47081837453) s’est arrêté sur pytest. Le journal indique `5 failed, 45 passed, 4 warnings in 14.96s`. L’envoi de l’artefact et le job image ont été ignorés. Les échecs observés dans `tests/test_monitoring.py` étaient :
+Le [premier run GitHub Actions](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47081837453) s’est arrêté sur pytest après 1 min 36 s. Le journal indique `5 failed, 45 passed, 4 warnings in 14.96s`. L’envoi de l’artefact et le job image ont été ignorés. Les échecs observés dans `tests/test_monitoring.py` étaient :
 
 - `test_each_request_is_logged_with_its_status_and_duration`
 - `test_stats_count_requests_and_server_errors`
@@ -29,7 +29,7 @@ Le middleware chronomètre chaque passage, enregistre le code HTTP et journalise
 ### Résultats mesurés
 
 - Windows, Python 3.11 : `50 passed, 4 warnings in 114.45s`.
-- [Seconde exécution GitHub Actions](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47085707560) : `50 passed, 4 warnings in 14.38s`.
+- [Seconde exécution GitHub Actions](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47085707560) : les deux jobs ont réussi en 2 min 59 s, dont `50 passed, 4 warnings in 14.38s` pour pytest.
 - Entraînement local sur 5 000 relevés synthétiques : 4 000 pour entraîner et 1 000 pour tester. Exactitude 0,904, rappel 0,750 et précision 0,622 au seuil 0,30. La référence majoritaire a une exactitude de 0,864 et un rappel de 0.
 - Docker Compose local, ports 18070 et 18570. `/health` a répondu `{"status":"ok","model_loaded":true}`, OpenAPI a indiqué `0.5.0` et Streamlit a répondu `ok`.
 
@@ -57,6 +57,16 @@ Extrait du journal Docker :
 Le [mode opératoire](docs/adr/006-deploiement.md) décrit la récupération de l’image et de l’artefact et le retour arrière. Il faut Docker avec Compose, le fichier Compose, un .env créé sur place, le modèle et le CSV de référence. Le code source et un Python installé sur l’hôte sont superflus. Les contrôles à faire depuis un autre PC sont `/health`, l’interface sur le port 8501 et les prédictions de simulation. Le changement 0.5.0 → 0.5.1 → 0.5.0 se vérifie sur `/docs` avec un chronométrage à chaque étape.
 
 Le lot chaud envoyé seul doit produire un écart plus fort qu’un journal qui mélange les relevés normaux et chauds, car la moyenne du mélange est plus proche de celle de référence.
+
+Le déploiement Compose a été reproduit sur le poste local dans un dossier sans code source, avec les images construites localement et le modèle issu de l’entraînement local. L’API et l’interface étaient `Up`. L’analyse dans le conteneur de 50 relevés chauds seuls a donné un écart de **1,48** pour `temperature_c`, avec le message `DÉRIVE` et le code **1**.
+
+| Étape locale | Valeur de `MAINTAI_IMAGE` | Version OpenAPI et modèle chargé | Temps |
+|---|---|---|---:|
+| Premier déploiement | `maintai:0.5.0` | `0.5.0`, oui | 5,94 s |
+| Mise à jour | `maintai:tp7-validation-0.5.1` | `0.5.1`, oui | 5,19 s |
+| Retour arrière | `maintai:0.5.0` | `0.5.0`, oui | 4,94 s |
+
+Les essais depuis un autre PC restent à réaliser. Les noms des images de version sont `ghcr.io/chaimaaezzerag/maintai:v0.5.0` et `ghcr.io/chaimaaezzerag/maintai:v0.5.1`. Les journaux de publication et les artefacts sont accessibles depuis [GitHub Actions](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions).
 
 ## 5. Comparaison des plateformes
 
