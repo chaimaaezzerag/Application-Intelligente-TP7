@@ -150,17 +150,23 @@ Le déploiement Compose a été reproduit sur le poste local dans un dossier san
 | Mise à jour | `maintai:tp7-validation-0.5.1` | `0.5.1`, oui | 5,19 s |
 | Retour arrière | `maintai:0.5.0` | `0.5.0`, oui | 4,94 s |
 
-La publication confirmée par le journal GitHub Actions est `ghcr.io/chaimaaezzerag/maintai:v0.5.0-tp7`. [Job de publication](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47091998781/job/144203817420)
+Les images `ghcr.io/chaimaaezzerag/maintai:v0.5.0` et `ghcr.io/chaimaaezzerag/maintai:v0.5.1` sont accessibles publiquement. Le manifeste de la version 0.5.0 a été publié sous le nom exact demandé par le polycopié. Il correspond à l’image précédemment publiée sous `v0.5.0-tp7`. [Publication v0.5.0](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47170578847/job/144482508057) · [Publication v0.5.1](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47099829006/job/144231190334)
 
-Le tag Git `v0.5.0` existe. La présence d’une image publique sous ce tag reste à vérifier. Le tag `v0.5.1` a été corrigé pour pointer vers `aca99f3`, qui contient `__version__ = "0.5.1"`. Le journal du nouveau run permet de vérifier sa publication. [Run du tag v0.5.1](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47099829006)
+Lors d’un nouvel essai local, l’API a reçu 50 relevés à +15 °C. Le journal contenait alors 150 relevés. La commande de dérive exécutée dans le conteneur a indiqué `temperature_c : 1,02 — DÉRIVE` et a renvoyé le code 1.
 
-| Essai demandé depuis un deuxième PC | État |
-|---|---|
-| API `/health` et version visible dans `/docs` | Vérifiées en local. Essai depuis un autre PC à réaliser. |
-| Interface Streamlit | Vérifiée en local. Essai depuis un autre PC à réaliser. |
-| Simulation à distance et dérive dans le conteneur | Simulation et dérive vérifiées en local. Essai réseau à réaliser. |
+### Essai avec le dossier autonome et les images publiques
 
-Pour terminer cet essai, relever l’adresse IPv4 du PC qui exécute Compose. Depuis le deuxième PC, ouvrir `http://<IP>:8000/health`, `http://<IP>:8000/docs` et `http://<IP>:8501`. Envoyer ensuite 50 relevés avec `python -m maintai.simulate --url http://<IP>:8000 --hotter 15` en utilisant la clé de déploiement via la variable d’environnement `MAINTAI_API_KEY`. Sur le PC de déploiement, mesurer la dérive avec `docker compose exec api python -m maintai.drift`.
+Le dossier `maintai-prod` contient `compose.yaml`, le `.env` local et les dossiers `models/` et `data/` extraits de l’artefact. L’essai a été exécuté sur mon poste avec les images publiques GHCR. Streamlit a répondu `ok`. Le simulateur a envoyé 50 relevés à +15 °C, dont 16 alertes. Dans le conteneur, la commande de dérive a mesuré **1,48** pour `temperature_c` et renvoyé le code **1**.
+
+| Étape sur ce poste | Image GHCR | Version OpenAPI avec modèle chargé | Durée |
+|---|---|---|---:|
+| Premier démarrage, téléchargement inclus | `ghcr.io/chaimaaezzerag/maintai:v0.5.0` | 0.5.0 | 399,19 s |
+| Mise à jour, téléchargement inclus | `ghcr.io/chaimaaezzerag/maintai:v0.5.1` | 0.5.1 | 31,35 s |
+| Retour arrière avec image en cache | `ghcr.io/chaimaaezzerag/maintai:v0.5.0` | 0.5.0 | 5,31 s |
+
+**Essai sur deux PC**
+
+Le déploiement, la surveillance et le retour arrière ont été vérifiés sur un seul poste. L’essai réseau sur un deuxième PC n’a pas été réalisé.
 
 ## 5. Comparaison des plateformes
 
@@ -191,6 +197,8 @@ Compose récupère l’image dans GHCR et monte les fichiers du modèle et du CS
 
 ## 8. Rendu Git et essais
 
+La [pull request finale du compte rendu](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/pull/4) a passé la CI et a été fusionnée sur `main`. Le [tag final `tp7`](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/tree/tp7) est publié sur GitHub.
+
 [Pull request du sprint 2](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/pull/1), [vérification des six tests](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/pull/3) et [pull request de mise à jour vers 0.5.1](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/pull/2) ont été fusionnées sur `main`.
 
 Le dépôt public exclut les fichiers `.env`, les modèles, les journaux, la base MLflow et le CSV généré. Les fichiers `.env.example` contiennent des valeurs d’exemple. Le contrôle du contenu versionné n’a trouvé aucun motif de jeton GitHub, de clé AWS ou de clé privée.
@@ -201,7 +209,7 @@ La dérive des entrées mesure un changement statistique. Pour déterminer son e
 
 ## Ticket de sortie
 
-**Nom : Chaimaa EZZERAG**
+**Nom : Chaimaa EZZERAG** · **Groupe : G1**
 
 1. La CI vérifie le style, l’entraînement, les tests et la construction de l’image. Les mesures sur le réseau du PC cible et sur les données réelles se font au déploiement.
 2. Une image n’est publiée que pour une version identifiée par un tag `v*`, ce qui permet de retrouver et de redéployer une version testée.
