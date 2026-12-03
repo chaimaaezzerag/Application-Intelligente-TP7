@@ -30,6 +30,8 @@ jobs:
       - run: ruff check maintai tests ui
       - run: python -m maintai.dataset
       - run: python -m maintai.train
+      - name: Vérifier les six tests de surveillance
+        run: python -m pytest -q tests/test_monitoring.py
       - run: python -m pytest
       - uses: actions/upload-artifact@v6       # 7. le modèle produit, téléchargeable depuis la page du run
         with:
