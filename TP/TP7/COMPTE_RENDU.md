@@ -152,7 +152,7 @@ Le déploiement Compose a été reproduit sur le poste local dans un dossier san
 
 La publication confirmée par le journal GitHub Actions est `ghcr.io/chaimaaezzerag/maintai:v0.5.0-tp7`. [Job de publication](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47091998781/job/144203817420)
 
-Le tag Git `v0.5.0` existe. La présence d’une image publique sous ce tag reste à vérifier. Le run du tag `v0.5.1` est vert, mais le commit de ce tag contient encore `__version__ = "0.5.0"`. Le commit fusionné de `main` contient bien `0.5.1`. Les requêtes anonymes des manifestes GHCR ont renvoyé HTTP 404 lors du contrôle. [Run du tag v0.5.1](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47094340902)
+Le tag Git `v0.5.0` existe. La présence d’une image publique sous ce tag reste à vérifier. Le tag `v0.5.1` a été corrigé pour pointer vers `aca99f3`, qui contient `__version__ = "0.5.1"`. Le journal du nouveau run permet de vérifier sa publication. [Run du tag v0.5.1](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/actions/runs/47099829006)
 
 | Essai demandé depuis un deuxième PC | État |
 |---|---|
