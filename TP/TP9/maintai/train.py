@@ -5,6 +5,7 @@ Usage : python -m maintai.train
         python -m maintai.train --C 0.1 --threshold 0.2
 """
 import argparse
+import hashlib
 import json
 import sys
 from datetime import UTC, datetime
@@ -59,6 +60,7 @@ def save(model, metrics: dict, settings: Settings, threshold: float) -> None:
     settings.models_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump(model, settings.model_path)
     info = {
+        "sha256": hashlib.sha256(settings.model_path.read_bytes()).hexdigest(),
         "features": FEATURES,
         "target": TARGET,
         "threshold": threshold,
