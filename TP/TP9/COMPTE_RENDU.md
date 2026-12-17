@@ -94,17 +94,18 @@ Fonctions implémentées `require_api_key`, `require_admin` et la route `/v1/que
 def require_api_key(x_api_key: str | None = Header(default=None)) -> str:
     """Refuse la requête si la clé est absente ou fausse ; sinon rend le rôle de la clé."""
     s = get_settings()
-    if s.api_key is None:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="MAINTAI_API_KEY n'est pas configurée sur le serveur",
-        )
-    if s.admin_key and s.admin_key == s.api_key:
-        raise HTTPException(status_code=500, detail="Les deux rôles exigent des clés distinctes")
-    if x_api_key and s.admin_key and secrets.compare_digest(x_api_key.encode(), s.admin_key.encode()):
-        return "admin"
-    if x_api_key is not None and secrets.compare_digest(x_api_key.encode(), s.api_key.encode()):
-        return "technicien"
+    clients = [(s.api_key, "technicien"), (s.admin_key, "admin")]
+    for name, value in os.environ.items():
+        if name.startswith("MAINTAI_CLIENT_TECH_"):
+            clients.append((value, "technicien"))
+        elif name.startswith("MAINTAI_CLIENT_ADMIN_"):
+            clients.append((value, "admin"))
+    keys = [key for key, _ in clients if key]
+    if not keys or len(set(keys)) != len(keys):
+        raise HTTPException(status_code=500, detail="Configuration des clés absente ou ambiguë")
+    for key, role in clients:
+        if key and x_api_key and secrets.compare_digest(x_api_key.encode(), key.encode()):
+            return role
     raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Clé API absente ou invalide")
 
 
@@ -180,12 +181,14 @@ Le contrôle des secrets porte sur les fichiers livrés, les noms de fichiers su
 
 | Domaine | Minimum demandé | État | Preuve |
 |---|---|---|---|
-| Authentification | une clé API par application cliente | À corriger | `security.py` et les essais 401 prouvent le contrôle. Une seule clé par rôle ne permet pas de révoquer séparément plusieurs clients du même rôle. |
+| Authentification | une clé API par application cliente | OK | `maintai/api/security.py` accepte une clé par application. Essai local avec deux clients techniciens et un admin. Après retrait de la première clé, elle donne 401 et la seconde fonctionne. Une clé en double bloque la configuration. |
 | Autorisation | des rôles là où le sujet en a besoin | OK | `test_le_role_vient_de_la_cle`, refus 403 de la réindexation et test de la question piégée. |
 | Secrets | dans `.env` ; jamais dans le code, l'image ou l'historique Git | OK | Clés éphémères en mémoire pour les essais. `.gitignore` et `.dockerignore` excluent .env. Dockerfile copie uniquement les sources applicatives et les dépendances. Aucun .env suivi détecté dans les références Git examinées. |
 | Entrées | bornes Pydantic ; longueur maximale des textes envoyés au LLM | OK | `api/schemas.py` borne les questions à 3–500 caractères et les incidents à 3–1 000. Le test réel à 600 donne 422. |
 | Protection des données | données fictives ; journaux sans données personnelles | OK | `dataset.py` génère les capteurs. `log_requests` conserve méthode, chemin, statut et durée. `monitoring.py` journalise les mesures et la prédiction sans clé ni corps de question. |
-| Dépendances | versions figées ; modèles chargés depuis une source sûre | À corriger | Versions directes figées dans requirements.txt et requirements-docker.txt. Entraînement local et modèles Ollama locaux. Aucun contrôle de signature avant le chargement joblib, limiter les droits sur models/. |
+| Dépendances | versions figées ; modèles chargés depuis une source sûre | OK | Versions directes figées, entraînement local et vérification SHA-256 avant joblib dans `predict.py`. Une copie modifiée d’un octet supplémentaire a été refusée. En déploiement, fixer l’empreinte de confiance hors du dossier des modèles. |
+
+Les routes publiques ne disposent pas de limite de débit intégrée. Prévoir cette limite au niveau du proxy avant exposition. Sur le PC de test, `Get-NetTCPConnection -LocalPort 11434 -State Listen` indique 127.0.0.1. Ollama écoute sur la boucle locale. Le contrôle par empreinte locale ne couvre pas une modification simultanée du modèle et de ses métadonnées.
 
 Ce que vous avez corrigé pendant l'audit :
 
@@ -212,18 +215,18 @@ Voir [ADR 008](docs/adr/008-reponses-et-citations.md).
 
 ## 8. Le rendu Git
 
-Branche, commits, lien de la pull request, état de la CI (verte ?) :
+[Pull request nº 6](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/pull/6) de `tp9` vers `main`. Les commits `0c662e1`, `77833f5`, `6e135cb` et `76ffbf3` couvrent le code, les mesures et les corrections M7. [Contrôles GitHub Actions de la dernière révision](https://github.com/chaimaaezzerag/Application-Intelligente-TP7/pull/6/checks). Le tag tp9 est réservé au commit fusionné après relecture et accord.
 
-Dépôt [Application-Intelligente-TP7](https://github.com/chaimaaezzerag/Application-Intelligente-TP7), branche locale `tp9/assistant-rag` issue de `69392f1`. Commit `0c662e1` pour le projet puis « TP9 : documenter les mesures Ollama et l’audit M7 » pour les preuves. Le projet est sous `TP/TP9` et le workflow à la racine. Aucune publication, PR ou exécution distante de la CI à ce stade.
+Dernière validation locale après M7
 
 ```text
 python -m ruff check
 All checks passed!
 python -m pytest -q
-102 passed, 4 warnings in 46.45s
+102 passed, 4 warnings in 36.10s
 ```
 
-La copie Git sous TP/TP9 a également obtenu 102 passed, 4 warnings in 43.04s. Les avertissements concernent TestClient, SQLAlchemy et l’inférence de schéma MLflow.
+Avant les corrections M7, la copie Git sous TP/TP9 avait obtenu 102 passed, 4 warnings in 43.04s. Les avertissements concernent TestClient, SQLAlchemy et l’inférence de schéma MLflow.
 
 ## 9. Ce qui reste flou
 

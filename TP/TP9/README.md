@@ -238,3 +238,13 @@ requirements-docker.txt  bibliothèques de l'image, versions figées (TP6)
 .github/workflows/ci.yml le pipeline CI (TP7), à la racine du dépôt
 deploy/             compose.yaml et .env.example de la machine de déploiement (TP7)
 ```
+
+## Configuration M7
+
+Attribuez une valeur aléatoire unique par application dans le fichier local .env. Les clés initiales peuvent servir chacune à un seul client. Pour ajouter des clients, utilisez par exemple `MAINTAI_CLIENT_TECH_ATELIER` ou `MAINTAI_CLIENT_ADMIN_SUPERVISION`. Pour révoquer une clé, retirez la variable et redémarrez le service avec un environnement actualisé. Les doublons sont refusés.
+
+Réentraînez tout ancien modèle dépourvu de SHA-256 avec `python -m maintai.train`. Pour le déploiement, récupérez le champ sha256 de model_info.json sur la machine d’entraînement de confiance puis configurez `MAINTAI_MODEL_SHA256` séparément sur le serveur. Conservez les artefacts en lecture seule. La comparaison locale seule détecte les corruptions accidentelles et ne constitue pas une signature.
+
+## Après approbation et fusion de la PR nº 6
+
+Sur la branche main à jour, vérifiez le commit de fusion avec `git log -1`. Une fois le bon commit confirmé, créez le tag avec `git tag tp9 HEAD` puis publiez uniquement ce tag avec `git push origin refs/tags/tp9`.
