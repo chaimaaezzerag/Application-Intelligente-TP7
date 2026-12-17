@@ -180,7 +180,7 @@ Le contrôle des secrets porte sur les fichiers livrés, les noms de fichiers su
 
 | Domaine | Minimum demandé | État | Preuve |
 |---|---|---|---|
-| Authentification | une clé API par application cliente | À corriger | `security.py` et les essais 401 prouvent le contrôle. Deux clés par rôle ne permettent pas de révoquer séparément plusieurs clients du même rôle. |
+| Authentification | une clé API par application cliente | À corriger | `security.py` et les essais 401 prouvent le contrôle. Une seule clé par rôle ne permet pas de révoquer séparément plusieurs clients du même rôle. |
 | Autorisation | des rôles là où le sujet en a besoin | OK | `test_le_role_vient_de_la_cle`, refus 403 de la réindexation et test de la question piégée. |
 | Secrets | dans `.env` ; jamais dans le code, l'image ou l'historique Git | OK | Clés éphémères en mémoire pour les essais. `.gitignore` et `.dockerignore` excluent .env. Dockerfile copie uniquement les sources applicatives et les dépendances. Aucun .env suivi détecté dans les références Git examinées. |
 | Entrées | bornes Pydantic ; longueur maximale des textes envoyés au LLM | OK | `api/schemas.py` borne les questions à 3–500 caractères et les incidents à 3–1 000. Le test réel à 600 donne 422. |
@@ -223,7 +223,7 @@ python -m pytest -q
 102 passed, 4 warnings in 46.45s
 ```
 
-Les avertissements concernent TestClient, SQLAlchemy et l’inférence de schéma MLflow.
+La copie Git sous TP/TP9 a également obtenu 102 passed, 4 warnings in 43.04s. Les avertissements concernent TestClient, SQLAlchemy et l’inférence de schéma MLflow.
 
 ## 9. Ce qui reste flou
 
